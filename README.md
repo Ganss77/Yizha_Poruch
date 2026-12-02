@@ -84,7 +84,7 @@ Full queries with comments: `sql/03_key_questions.sql`. Results: `spreadsheets/s
 
 ## Tools
 
-- **Google Sheets**: cleaning and change log (`spreadsheets/`).
+- **Google Sheets**: cleaning and change log ([online spreadsheet](https://docs.google.com/spreadsheets/d/11iCQyjfTUOg9wiNZAECdPzBJMZEaskXFQSQwHufF_Sw/edit?usp=sharing); exported CSV copies in `spreadsheets/`).
 - **SQL (SQLite)**: quality checks, CTEs, window functions, answers to key questions (`sql/`).
 - **Tableau Public**: three dashboards and a Story (`tableau/`).
 - **Python** (pandas, scipy, scikit-learn, XGBoost): EDA and statistical tests (`notebooks/01_eda_tests.ipynb`), delivery time model (`notebooks/02_model.ipynb`).
@@ -97,6 +97,37 @@ Full queries with comments: `sql/03_key_questions.sql`. Results: `spreadsheets/s
 - LOD expressions: first order date per customer (`{ FIXED [customer_id] : MIN(...) }`) for New vs Returning, delivered orders per customer for the histogram, city share of GMV.
 - Parameters: **Top N** (5-20) for the restaurant ranking and **Allowed lateness (min)** (0-15) for the "what if lateness starts at X minutes" scenario.
 - Interactivity: City and Period filters, a filter action from the city map to the restaurant and cuisine charts, a filter action from the weather table to the delivery charts, tooltips.
+
+## Repository structure
+
+```
+final-project/
+├── README.md
+├── data/                      provided dataset (8 CSV files)
+├── docs/
+│   ├── data_dictionary.md     columns, types, meanings, calculated fields
+│   └── er_diagram.png         table relationships
+├── sql/
+│   ├── 01_load.sql            create tables and load data
+│   ├── 02_quality_checks.sql  data quality checks and cleaning
+│   └── 03_key_questions.sql   queries for the key questions
+├── tableau/
+│   ├── dashboard.twbx         Tableau workbook (3 dashboards + Story)
+│   └── fields_and_parameters.md
+├── presentation/
+│   ├── index.html
+│   └── presentation.pdf
+├── spreadsheets/
+│   ├── clean_orders.csv       cleaned orders (Google Sheets export)
+│   ├── clean_customers.csv
+│   ├── change_log.csv         every cleaning decision
+│   └── sql_results/           results of the key-question queries
+└── notebooks/                 Python task
+    ├── 01_eda_tests.ipynb     EDA and statistical tests
+    ├── 02_model.ipynb         delivery time model
+    ├── predictions.csv        predictions for 300 new orders
+    └── requirements.txt
+```
 
 ## Python task (optional)
 
@@ -131,4 +162,6 @@ Full queries with comments: `sql/03_key_questions.sql`. Results: `spreadsheets/s
 
 - Dashboard (Tableau Public): https://public.tableau.com/views/Yizha_Poruch/Story1
 - Presentation: `presentation/index.html` (PDF copy: `presentation/presentation.pdf`)
+- Google Sheets (cleaning and change log): https://docs.google.com/spreadsheets/d/11iCQyjfTUOg9wiNZAECdPzBJMZEaskXFQSQwHufF_Sw/edit?usp=sharing
+- Tableau workbook: `tableau/dashboard.twbx`
 - Embed code: `<!-- paste Share -> Embed Code from Tableau Public here -->`
