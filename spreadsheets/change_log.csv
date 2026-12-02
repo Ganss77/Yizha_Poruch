@@ -1,0 +1,22 @@
+date,table,column,problem,rows_affected,action,reason
+2026-11-30,orders,all columns,"Fully duplicated rows (same order_id, all values identical)",140,"Removed duplicates: 55,078 -> 54,938 rows","Duplicated orders would inflate order count, GMV and revenue"
+2026-11-30,orders,payment_method,"Inconsistent spelling and case (16 variants, e.g. CARD, Card, Apple_pay)",600,"Applied LOWER(TRIM()): now 4 values (card, cash, apple_pay, google_pay)",The same payment method written differently splits groups in every report
+2026-11-30,orders,discount_uah,Negative discount (sign flipped),6,Replaced with the absolute value,"total_uah was calculated with the absolute discount, so only the sign was wrong; subtotal_check = 0 for all rows after the fix"
+2026-11-30,orders,distance_km,Impossible values: 0 km (12 rows) or over 50 km (8 rows),20,"Replaced with blank, then rows removed (see the row below)",A delivery within a city cannot be 0 km or more than 50 km
+2026-11-30,orders,delivery_time_min,Impossible values: negative (4 rows) or over 300 min (15 rows),19,"Replaced with blank, then rows removed (see the row below)",Delivery time cannot be negative or longer than 5 hours
+2026-11-30,orders,all columns,Delivered orders with impossible distance or delivery time,39,"Removed the 39 rows: 54,938 -> 54,899 rows","Same row set as the SQL cleaning (orders_clean) and the Python checks; the metrics must match in Sheets, SQL, Tableau and Python"
+2026-11-30,orders,courier_id,Blank values,344,Kept as blank,Normal: all are cancelled orders with reason courier_not_found
+2026-11-30,orders,promo_code,Blank values,43949,Kept as blank,Normal: the order was placed without a promo code
+2026-11-30,orders,cancel_reason,Blank values,52655,Kept as blank,Normal: filled only for cancelled orders
+2026-11-30,orders,"prep_time_min, delivery_time_min",Blank values,2244,Kept as blank,Normal: cancelled orders have no preparation or delivery time
+2026-11-30,orders,customer_rating,Blank values,31361,Kept as blank,Normal: not every customer leaves a rating
+2026-11-30,orders,is_outlier,"IQR outliers in delivery_time_min (bounds 9 to 65 min) and total_uah (bounds -250 to 1,350 UAH)",3064,"Flagged is_outlier = 1, rows kept (2,989 delivered, 75 cancelled)",Statistical outliers can be real events (for example a slow delivery in snow); only impossible values were removed
+2026-11-30,orders,commission_rate,Stored as text (for example 15.0%),54899,Converted to a number (0.15),"Text breaks calculations in SQL, Tableau and Python"
+2026-11-30,orders,"order_date, month, year_month, weekday, hour",New calculated columns,54899,Added from order_datetime; year_month has the format 2024-01,The month name alone mixes 2024 and 2025; year_month is used for monthly pivots
+2026-11-30,orders,"city, cuisine, commission_rate, acquisition_channel",New columns from lookup tables,54899,Added with XLOOKUP from restaurants and customers,The city of an order is the city of its restaurant; the other fields are needed for the analysis
+2026-11-30,orders,"is_late, platform_revenue",New calculated columns,54899,is_late = 1 if delivery_time_min > promised_time_min; platform_revenue = subtotal x commission_rate + delivery_fee - discount; both blank for cancelled orders,Metric definitions from the project brief; they apply to delivered orders only
+2026-11-30,customers,all columns,Fully duplicated rows (same customer_id),25,"Removed duplicates: 7,025 -> 7,000 rows","Duplicated customers multiply orders after a JOIN (55,094 instead of 54,899 rows)"
+2026-11-30,customers,city,"Inconsistent city names (18 variants, e.g. Kiev, KYIV, Odessa, Lvov, Dnepr)",212,"Mapped to 5 cities with a lookup table: Kyiv, Lviv, Odesa, Kharkiv, Dnipro",Variants of the same city must be one value
+2026-11-30,customers,gender,Blank values,560,Replaced with 'unknown',Keeps the rows and makes the missing group visible
+2026-11-30,customers,age,"Impossible values (0, 2, 7, 99, 120, 150)",6,Replaced with blank,A customer age must be between 16 and 90
+2026-11-30,customers,age,Blank values (380 originally + 6 from the row above),386,Kept as blank,Age is not needed for the business questions; for the ML task it will be filled with the median

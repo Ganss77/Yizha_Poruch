@@ -1,0 +1,15 @@
+dimension,name,delivered,gmv,platform_revenue,revenue_share_pct
+city,Kyiv,21655,12742138.0,2734541.0,40.9
+city,Lviv,9725,5463625.0,1165077.0,17.4
+city,Odesa,7947,4861244.0,1046849.0,15.7
+city,Kharkiv,7100,4440117.0,892263.0,13.3
+city,Dnipro,6228,4086423.0,848935.0,12.7
+cuisine,Pizza,11913,7259661.0,1503062.0,22.5
+cuisine,Sushi,9514,7676211.0,1501637.0,22.5
+cuisine,Asian,6417,3467710.0,780559.0,11.7
+cuisine,Burgers,5622,3336002.0,708807.0,10.6
+cuisine,Ukrainian,6256,3166635.0,703537.0,10.5
+cuisine,Healthy,3356,2352002.0,516346.0,7.7
+cuisine,Georgian,3916,2037270.0,435060.0,6.5
+cuisine,Desserts,4186,1833826.0,416676.0,6.2
+cuisine,Coffee,1475,464230.0,121979.0,1.8

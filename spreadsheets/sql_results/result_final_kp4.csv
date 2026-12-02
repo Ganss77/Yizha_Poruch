@@ -1,0 +1,10 @@
+metric,grp,n,value
+avg_rating by lateness,1) on time,16803,4.51
+avg_rating by lateness,2) up to 10 min,5315,3.45
+avg_rating by lateness,3) 10-20 min,1208,3.07
+avg_rating by lateness,4) over 20 min,212,2.56
+cancel_rate_pct by weather,clear,26140,3.96
+cancel_rate_pct by weather,cloudy,14463,3.55
+cancel_rate_pct by weather,no_data,163,4.29
+cancel_rate_pct by weather,rain,9379,4.04
+cancel_rate_pct by weather,snow,4754,6.5

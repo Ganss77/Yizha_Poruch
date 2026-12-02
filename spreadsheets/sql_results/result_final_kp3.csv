@@ -1,0 +1,19 @@
+factor,level,delivered,avg_min,late_pct
+weather,clear,25104,36.6,25.0
+weather,cloudy,13950,36.5,24.9
+weather,no_data,156,36.5,21.2
+weather,rain,9000,39.3,36.4
+weather,snow,4445,42.6,48.2
+vehicle,bike,20768,40.9,41.4
+vehicle,car,11532,36.0,22.9
+vehicle,scooter,19807,34.8,18.8
+vehicle,unknown,548,41.7,44.3
+hour,off-peak,27099,34.9,19.6
+hour,"peak (12-13, 18-20)",25556,40.3,38.7
+distance,0-2 km,10909,31.0,28.9
+distance,2-4 km,26900,35.7,27.3
+distance,4-6 km,10445,42.3,29.7
+distance,6+ km,4401,53.8,36.1
+courier_experience,60-180 days,11413,38.5,32.2
+courier_experience,<60 days,5366,41.6,45.7
+courier_experience,>180 days,35876,36.6,25.3
