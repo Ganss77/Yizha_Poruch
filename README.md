@@ -116,6 +116,7 @@ final-project/
 │   └── fields_and_parameters.md
 ├── presentation/
 │   ├── index.html
+│   ├── tableau_embed.html     embed code of the Tableau Public Story
 │   └── presentation.pdf
 ├── spreadsheets/
 │   ├── clean_orders.csv       cleaned orders (Google Sheets export)
@@ -160,8 +161,8 @@ final-project/
 
 ## Links
 
-- Dashboard (Tableau Public): https://public.tableau.com/views/Yizha_Poruch/Story1
+- Dashboard (Tableau Public): https://public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1
 - Presentation: `presentation/index.html` (PDF copy: `presentation/presentation.pdf`)
 - Google Sheets (cleaning and change log): https://docs.google.com/spreadsheets/d/11iCQyjfTUOg9wiNZAECdPzBJMZEaskXFQSQwHufF_Sw/edit?usp=sharing
 - Tableau workbook: `tableau/dashboard.twbx`
-- Embed code: `<!-- paste Share -> Embed Code from Tableau Public here -->`
+- Embed code of the Story (for the HTML presentation): `presentation/tableau_embed.html`
