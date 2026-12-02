@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YizhaPoruch: food delivery analytics</title>
+<link rel="stylesheet" href="reveal/reset.css">
+<link rel="stylesheet" href="reveal/reveal.css">
+<link rel="stylesheet" href="reveal/plugin/monokai.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<section class="title-slide" data-background-color="#0b1626">
+  <div class="slide-inner">
+    <div class="kicker">Data Analytics · Final project</div>
+    <h1>Where a food delivery service grows, slips and <em>loses money</em></h1>
+    <div class="sub">SQL, Tableau and Python analysis of 55,000 orders from five Ukrainian cities, 2024–2025</div>
+    <div class="meta">
+      <div><b>Oleh Handzia</b>Author</div>
+      <div><b>YizhaPoruch</b>Dataset: food delivery, 2024–2025</div>
+      <div><b>Deutsche Tech Akademie</b>Data Analytics &amp; Engineering · December 2026</div>
+    </div>
+  </div>
+  <aside class="notes">~0.5 min. Introduce myself and the project: a food delivery service in five Ukrainian cities, two years of data. Plan: the task, the data, seven answers, the live dashboard, Python, recommendations.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">The task</div>
+    <h2>Seven management questions: where to grow, what delays orders, where money is lost</h2>
+    <div class="qgrid"><div class="qcard"><div class="n">Q1</div><div class="t">Growth and seasonality</div><div class="d">Orders, revenue and average order value in 2024–2025</div></div><div class="qcard"><div class="n">Q2</div><div class="t">Where money comes from</div><div class="d">Cities, cuisines and restaurants</div></div><div class="qcard"><div class="n">Q3</div><div class="t">What slows deliveries</div><div class="d">Distance, weather, hour, vehicle</div></div><div class="qcard"><div class="n">Q4</div><div class="t">Ratings and cancellations</div><div class="d">How lateness and weather change them</div></div><div class="qcard"><div class="n">Q5</div><div class="t">Marketing channels</div><div class="d">Customer value vs cost to acquire</div></div><div class="qcard"><div class="n">Q6</div><div class="t">Promo codes</div><div class="d">Do they raise baskets and repeat orders?</div></div><div class="qcard"><div class="n">Q7</div><div class="t">New checkout (A/B test)</div><div class="d">Launch for everyone or not?</div></div><div class="qcard dark"><div class="n" style="color:#f0b36b">BONUS</div><div class="t">Predict delivery time</div><div class="d">Python model for new orders (Jan 2026)</div></div></div><div class="note-box" style="margin-top:20px"><b>Dataset:</b> 55,078 orders · 7,025 customers · 186 restaurants · 375 couriers · weather by city and day · marketing spend · A/B test of 32,000 sessions</div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">2 / 24</span></div>
+  </div>
+  <aside class="notes">~1 min. The company gave raw data and seven key questions; the eighth task, predicting delivery time, is the optional Python part. Every later slide answers one of these questions with a number, a chart and the SQL behind it.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">The data</div>
+    <h2>The raw data was messy: cleaning kept 54,899 trustworthy orders</h2>
+    <div class="two" style="grid-template-columns:800px 1fr; gap:44px">
+  <div><div class="card" style="margin-bottom:22px"><div class="card-title">Orders after cleaning</div><div class="flow"><span class="big" style="color:var(--muted)">55,078</span><span class="arrow">→</span><span class="big" style="color:var(--blue)">54,899</span></div></div>
+  <div class="card-title" style="margin:6px 4px 12px">9 tables, 2024–2025</div><div class="tables"><div class="tcell"><b>orders</b><span>55,078 rows</span></div><div class="tcell"><b>customers</b><span>7,025</span></div><div class="tcell"><b>restaurants</b><span>186</span></div><div class="tcell"><b>couriers</b><span>375</span></div><div class="tcell"><b>cities</b><span>5</span></div><div class="tcell"><b>weather_daily</b><span>3,798</span></div><div class="tcell"><b>marketing_spend</b><span>480</span></div><div class="tcell"><b>ab_test_sessions</b><span>32,000</span></div><div class="tcell"><b>new_orders</b><span>300</span></div></div></div>
+  <div class="fix"><div class="fixrow"><div class="cnt">140</div><div class="txt">Duplicate orders<small>removed: they would inflate orders and GMV</small></div></div><div class="fixrow"><div class="cnt">600</div><div class="txt">Payment method in 16 spellings<small>LOWER(TRIM()) → 4 clean values</small></div></div><div class="fixrow"><div class="cnt">39</div><div class="txt">Impossible distance or time<small>0 km, over 50 km, negative or over 300 min: removed</small></div></div><div class="fixrow"><div class="cnt">212</div><div class="txt">City names (Kiev, Dnepr, Lvov…)<small>mapped to 5 cities</small></div></div><div class="fixrow"><div class="cnt">25</div><div class="txt">Duplicate customers<small>removed: a JOIN would multiply orders</small></div></div><div class="fixrow"><div class="cnt">163</div><div class="txt">Orders without weather<small>kept with LEFT JOIN (INNER would lose GMV)</small></div></div></div></div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">3 / 24</span></div>
+  </div>
+  <aside class="notes">~1 min. Nine tables linked by keys (full ER diagram in the appendix). Quality checks found six kinds of problems. Two decisions matter most: duplicates are removed before any JOIN so rows never multiply, and orders without weather stay in the data through a LEFT JOIN. All 21 decisions are in the change log. The same 54,899 rows are used in Sheets, SQL, Tableau and Python; I verified the row counts match.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">The approach</div>
+    <h2>Four tools, each with one job: clean, answer, explain, prove</h2>
+    <div class="pipe"><div class="step"><div class="ico">G</div><h3>Google Sheets</h3><div class="job">Clean and audit</div><div class="what">Duplicates, spellings, impossible values; change log with 21 entries</div><div class="out">clean_orders.csv</div></div><div class="step"><div class="ico">S</div><h3>SQL</h3><div class="job">Answer</div><div class="what">7 final queries: CTEs, JOINs, window functions, one per question</div><div class="out">sql/03_key_questions.sql</div></div><div class="step"><div class="ico">T</div><h3>Tableau</h3><div class="job">Explain</div><div class="what">3 dashboards and a 4-screen Story on Tableau Public</div><div class="out">tableau/dashboard.twbx</div></div><div class="step"><div class="ico">P</div><h3>Python</h3><div class="job">Prove and predict</div><div class="what">10 statistical tests and an XGBoost model for delivery time</div><div class="out">notebooks/*.ipynb</div></div></div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">4 / 24</span></div>
+  </div>
+  <aside class="notes">~0.5 min. Sheets for the first cleaning pass and the audit trail. SQL gives the exact answers. Tableau makes them explorable. Python checks that the patterns are not noise and builds the model.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 1 of 7</div>
+    <h2>GMV grew 61% in two years, and every Q4 is the peak</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Monthly GMV, M UAH (delivered orders)</div><canvas id="c_kq1" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num ">+61%</div><div class="lbl">GMV 2024 → 2025<br>12.1M → 19.5M UAH</div></div><div class="card kpi"><div class="num warn">1.44×</div><div class="lbl">December 2025 vs the average month (July: 0.79×)</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ1 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>WITH monthly AS (
+  SELECT STRFTIME('%Y-%m', order_date) AS month,
+         SUM(total_uah) AS gmv
+  FROM orders_clean
+  WHERE status = 'delivered' GROUP BY 1
+)
+SELECT month, gmv,
+  100.0 * (gmv - LAG(gmv, 12) OVER (ORDER BY month))
+        / LAG(gmv, 12) OVER (ORDER BY month) AS yoy
+FROM monthly;</code></pre><div class="result">2025-12: 2,339,360 UAH, +42.5% YoY</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">5 / 24</span></div>
+  </div>
+  <aside class="notes">~35 s. GMV grew from 12.1 to 19.5 million UAH, orders by 61%, while the average order stayed near 600 UAH, so growth comes from volume, not price. Seasonality: peak October to January, dip in June and July. Growth is slowing: year over year from +124% in January 2025 to +42.5% in December. LAG with 12 months gives YoY; I judge seasonality on 2025 because 2024 is distorted by the growth trend.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 2 of 7</div>
+    <h2>Kyiv brings 41% of platform revenue; Pizza and Sushi 22.5% each</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Platform revenue share by cuisine, %</div><canvas id="c_kq2" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num ">40.9%</div><div class="lbl">of revenue from Kyiv, with 37.6% of restaurants</div></div><div class="card kpi"><div class="num warn">45%</div><div class="lbl">of revenue from just two cuisines: Pizza and Sushi</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ2 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>SELECT 'city' AS dimension, city AS name,
+       ROUND(100.0 * SUM(platform_revenue)
+         / (SELECT rev FROM totals), 1) AS share_pct
+FROM orders_clean GROUP BY city
+UNION ALL
+SELECT 'cuisine', cuisine, ...  -- same, by cuisine
+FROM orders_clean GROUP BY cuisine
+ORDER BY 1, 5 DESC;</code></pre><div class="result">Kyiv 40.9% · Pizza 22.5% · Sushi 22.5%</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">6 / 24</span></div>
+  </div>
+  <aside class="notes">~35 s. Platform revenue = subtotal times the restaurant commission plus delivery fee minus discount, delivered orders only. Kyiv is the biggest city. Two cuisines give 45% of revenue. The 80/20 rule does not hold for restaurants: 80% of GMV needs 103 of 186 restaurants, so there is no strong concentration.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 3 of 7</div>
+    <h2>Snow, bike couriers and peak hours push late deliveries to 40–70%</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Share of late deliveries by factor, %</div><canvas id="c_kq3" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num warn">71.8%</div><div class="lbl">late: a bike courier in snow</div></div><div class="card kpi"><div class="num ">53.8</div><div class="lbl">min for 6+ km vs 31.0 min for 0–2 km</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ3 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>WITH d AS (
+  SELECT o.*, w.condition, cr.vehicle_type,
+    CASE WHEN hour IN (12, 13, 18, 19, 20)
+         THEN 'peak' ELSE 'off-peak' END AS hour_group
+  FROM orders_clean o
+  LEFT JOIN weather_daily w   -- keeps 163 orders
+         ON w.city = o.city AND w.date = o.order_date
+  JOIN couriers cr ON cr.courier_id = o.courier_id)
+SELECT 'weather', condition,
+       ROUND(100.0 * AVG(is_late), 1) AS late_pct
+FROM d GROUP BY 2;  -- UNION ALL: vehicle, hour, ...</code></pre><div class="result">snow 48.2% · bike 41.4% · peak 38.7%</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">7 / 24</span></div>
+  </div>
+  <aside class="notes">~40 s. Late means delivery time above the promised time. All four factors matter: weather, vehicle, hour and distance, and also courier experience. The worst combination is a bike courier in snow: 71.8% late. JOIN choice: weather with LEFT JOIN because 163 orders have no weather; couriers with a normal JOIN because delivered orders always have a courier. This shows each factor separately; Python tests them statistically.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 4 of 7</div>
+    <h2>A late order costs about one rating point, and snow lifts cancellations to 6.5%</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Average rating by how late the order was</div><canvas id="c_kq4" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num warn">−1.06</div><div class="lbl">rating points: on time vs up to 10 min late</div></div><div class="card kpi"><div class="num warn">6.5%</div><div class="lbl">cancel rate in snow vs 4.0% in clear weather</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ4 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>CASE WHEN delivery_time_min &lt;= promised_time_min
+       THEN '1) on time'
+     WHEN delivery_time_min - promised_time_min &lt;= 10
+       THEN '2) up to 10 min'
+     WHEN delivery_time_min - promised_time_min &lt;= 20
+       THEN '3) 10-20 min'
+     ELSE '4) over 20 min' END AS lateness
+...
+SELECT lateness, ROUND(AVG(customer_rating), 2)
+FROM x WHERE status = 'delivered' GROUP BY lateness;</code></pre><div class="result">on time 4.51 → over 20 min late 2.56</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">8 / 24</span></div>
+  </div>
+  <aside class="notes">~35 s. Rating falls from 4.51 for on-time orders to 3.45, 3.07 and 2.56 as lateness grows. Cancellations: 6.5% in snow, about 4% in clear weather and in rain. Rain is close to clear weather for cancellations. These are associations; Python confirms they are statistically significant, but the data cannot prove cause.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 5 of 7</div>
+    <h2>Referral returns 15.5× its cost; TikTok loses 49 UAH per customer</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Revenue per customer vs cost to acquire (CAC), UAH</div><canvas id="c_kq5" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num good">15.5×</div><div class="lbl">referral: revenue vs CAC (100 UAH)</div></div><div class="card kpi"><div class="num warn">−49</div><div class="lbl">UAH per TikTok customer (CAC 414, revenue 365)</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ5 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>spend AS (
+  SELECT channel, SUM(spend_uah) AS spend
+  FROM marketing_spend GROUP BY 1)
+SELECT p.channel,
+  ROUND(p.revenue / p.customers) AS revenue_per_cust,
+  ROUND(s.spend / p.customers)   AS cac,
+  ROUND((p.revenue / p.customers)
+    / NULLIF(s.spend / p.customers, 0), 2) AS roi
+FROM per_customer p
+LEFT JOIN spend s ON s.channel = p.channel;</code></pre><div class="result">referral 15.51× · google_ads 2.42× · tiktok 0.88×</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">9 / 24</span></div>
+  </div>
+  <aside class="notes">~35 s. CAC is channel spend over 2024–2025 divided by the customers of that channel who registered in the same period. Referral is the best by far; organic gives 1,093 UAH per customer at no spend; TikTok costs 414 UAH to acquire and returns 365. Limits: 2024 customers had more time to order, and revenue excludes courier cost. NULLIF avoids division by zero for organic.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 6 of 7</div>
+    <h2>Promo codes cut platform revenue per order by 16–71% for baskets only 1–6% bigger</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Platform revenue per order, UAH</div><canvas id="c_kq6" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num warn">−71%</div><div class="lbl">revenue per order with WELCOME20 (41 vs 140 UAH)</div></div><div class="card kpi"><div class="num ">+2%</div><div class="lbl">basket size with WELCOME20 (597 vs 586 UAH)</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ6 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>SELECT COALESCE(promo_code, 'no_promo') AS promo,
+       COUNT(*)                    AS orders,
+       ROUND(AVG(subtotal_uah), 1) AS avg_subtotal,
+       ROUND(SUM(platform_revenue) * 1.0
+             / COUNT(*), 1)        AS revenue_per_order
+FROM orders_clean
+WHERE status = 'delivered'
+GROUP BY 1 ORDER BY orders DESC;</code></pre><div class="result">repeat orders after WELCOME20: 71.2% vs 74.3%</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">10 / 24</span></div>
+  </div>
+  <aside class="notes">~35 s. Customers with a promo order slightly larger baskets, 593 to 624 UAH against 586 without. But platform revenue per order drops from 140 to 41 UAH with WELCOME20. WELCOME20 also does not raise repeat orders: 71.2% of its customers came back against 74.3% of others. This is a correlation: customers chose whether to use the code, so it needs an experiment to prove the effect.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Key question 7 of 7</div>
+    <h2>The new checkout lifts conversion by 1.22 pp (p = 0.0007): launch it, iOS first</h2>
+    <div class="kq">
+      <div class="left"><div class="card"><div class="card-title">Conversion by platform: old vs new checkout, %</div><canvas id="c_kq7" width="870" height="620" style="width:870px;height:620px"></canvas></div></div>
+      <div class="right"><div class="kpis"><div class="card kpi"><div class="num good">+1.22pp</div><div class="lbl">conversion, 11.20% → 12.42%</div></div><div class="card kpi"><div class="num good">+250</div><div class="lbl">extra orders per month (95% CI +106…+399)</div></div></div><div class="sqlbox"><div class="tag"><b>SQL</b> · KQ7 · excerpt of sql/03_key_questions.sql</div><pre><code class="language-sql" data-trim>WITH agg AS (
+  SELECT test_group, COUNT(*) AS sessions,
+         SUM(converted) AS orders,
+         ROUND(100.0 * SUM(converted)
+               / COUNT(*), 2) AS conversion_pct
+  FROM ab_test_sessions GROUP BY 1),
+med AS (  -- median checkout time, window functions
+  SELECT test_group, AVG(checkout_time_sec) AS median_sec
+  FROM ranked  -- ROW_NUMBER() / COUNT() OVER
+  WHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2) GROUP BY 1)</code></pre><div class="result">checkout 70 vs 83 s · order value p = 0.40</div></div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">11 / 24</span></div>
+  </div>
+  <aside class="notes">~45 s. SQL gives 12.42% vs 11.20% conversion, median checkout 70 versus 83 seconds, average order value unchanged. Python makes the decision: chi-square p = 0.0007, so the uplift is not noise; order value does not differ (Welch t-test p = 0.40); the checkout time is shorter (Mann-Whitney). By platform only iOS is significant after Bonferroni correction (+2.0 pp); Android and Web are positive but not significant on their own because of smaller samples. At the test traffic, about 250 extra orders per month, roughly 145,000 UAH GMV. Caveat: randomization was by session, not by customer.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Tableau dashboard</div>
+    <h2>One interactive Story answers all seven questions</h2>
+    <div class="tab-wrap">
+      <div class="viz-frame">
+        <iframe data-src="https://public.tableau.com/views/Yizha_Poruch/Story1?:showVizHome=no&amp;:embed=true&amp;:toolbar=yes&amp;:tabs=no&amp;:language=en-US" title="YizhaPoruch Tableau Story" allowfullscreen></iframe>
+        <a class="viz-link" href="https://public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1" target="_blank" rel="noopener">Open in Tableau Public ↗</a>
+        <div class="static-only cap">Screenshot of screen 1 · live Story: public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1</div>
+      </div>
+      <div class="tips tips-tab">
+        <div class="tip"><b>Screens</b>1 Overview · 2 Delivery · 3 Customers &amp; Marketing · 4 Recommendations</div>
+        <div class="tip"><b>Filters and parameters</b>City, period, Top N restaurants (5–20), allowed lateness (0–15 min)</div>
+        <div class="tip"><b>Actions</b>Click a city or a weather cell to filter the other charts</div>
+        <div class="tip" style="background:var(--orange-soft);border-color:#f2d6b0"><b>Backup</b>Needs internet. Offline: appendix A4 and tableau/dashboard.twbx</div>
+      </div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">12 / 24</span></div>
+  </div>
+  <aside class="notes">~2 min, live demo. Open the Story on Tableau Public. Screen 1: KPI tiles with 2025 vs 2024, GMV by month, city map, cuisines and Top N restaurants (change the Top N slider). Screen 2: late heatmap by weekday and hour (change the allowed-lateness parameter), time by distance boxplot, rating by lateness, cancel rate by weather. Screen 3: CAC vs revenue by channel, orders per customer, new vs returning customers, promo table. Screen 4: recommendations. If there is no internet: appendix A4 has screenshots.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">Python · statistical tests</div>
+    <h2>Tests confirm the SQL findings are not noise; promo and loyalty effects stay correlation</h2>
+    <div class="two" style="grid-template-columns:1fr 450px; gap:36px"><div class="card" style="padding:26px 22px"><table class="t big"><tr><th>Question</th><th>Test</th><th>Result</th><th class="n">p-value</th><th></th></tr><tr><td><b>A/B conversion</b></td><td><small>χ², 2×2</small></td><td>+1.22 pp</td><td class="n" style="white-space:nowrap">0.0007</td><td><span class=tagy>significant</span></td></tr><tr><td><b>Checkout time</b></td><td><small>Mann–Whitney</small></td><td>70 vs 83 s</td><td class="n" style="white-space:nowrap">&lt;1e-100</td><td><span class=tagy>significant</span></td></tr><tr><td><b>Order value</b></td><td><small>Welch t-test</small></td><td>569 vs 577 UAH</td><td class="n" style="white-space:nowrap">0.40</td><td><span class=tagn>no effect</span></td></tr><tr><td><b>Rating: late vs on time</b></td><td><small>Mann–Whitney</small></td><td>3.35 vs 4.51</td><td class="n" style="white-space:nowrap">&lt;1e-300</td><td><span class=tagy>significant</span></td></tr><tr><td><b>Delivery time by weather</b></td><td><small>ANOVA + Kruskal–Wallis</small></td><td>snow +6 min</td><td class="n" style="white-space:nowrap">&lt;1e-200</td><td><span class=tagy>significant</span></td></tr><tr><td><b>Cancellations by weather</b></td><td><small>χ², 4×2</small></td><td>6.5% vs ~4%</td><td class="n" style="white-space:nowrap">9e-18</td><td><span class=tagy>significant</span></td></tr></table></div>
+  <div style="display:flex;flex-direction:column;gap:22px"><div class="card kpi"><div class="num">10</div><div class="lbl">hypothesis tests at α = 0.05, each with H0, H1 and a business conclusion</div></div>
+  <div class="note-box"><b>FRIDAY15 and loyalty members</b> have higher values (+33 UAH basket; 10.6 vs 8.2 orders), but customers chose to join: correlation, not causation.</div></div></div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">13 / 24</span></div>
+  </div>
+  <aside class="notes">~0.5 min. Notebook 01_eda_tests.ipynb. Cleaning function reproduces the SQL cleaning and passes asserts; each merge checks the row count. The A/B conversion difference is significant; order value does not change. Late orders get a full point lower rating; weather matters. Promo and loyalty are only associations because customers chose, so an experiment is needed.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="kicker">Python · delivery-time model</div>
+    <h2>A model predicts delivery time with half the error of today's promised time</h2>
+    <div class="kq" style="grid-template-columns:1050px 1fr">
+      <div class="left"><div class="card"><div class="card-title">Mean absolute error on the test set (Oct–Dec 2025), minutes. Lower is better</div><canvas id="c_model" width="990" height="600" style="width:990px;height:600px"></canvas></div></div>
+      <div class="right" style="gap:20px">
+        <div class="kpis"><div class="card kpi"><div class="num good">4.2</div><div class="lbl">min average error vs 8.5 now</div></div><div class="card kpi"><div class="num good">0.79</div><div class="lbl">R², share of variation explained</div></div></div>
+        <div class="card"><h3 style="margin-bottom:10px">Top drivers</h3><div style="font-size:25px;line-height:1.45">Distance · restaurant prep time · bike courier · peak hours · snow</div></div>
+        <div class="card"><h3 style="margin-bottom:10px">Safe by design</h3><div style="font-size:25px;line-height:1.45">Time split (train ≤ 30 Sep 2025). No leakage: <code style="font-family:'JetBrains Mono',monospace;font-size:22px">prep_time_min</code>, rating and tip excluded.</div></div>
+        <div class="card kpi"><div class="num">7 of 10</div><div class="lbl">late orders flagged in advance; 87 of 300 January orders predicted late</div></div>
+      </div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">14 / 24</span></div>
+  </div>
+  <aside class="notes">~0.5 min. Notebook 02_model.ipynb. Target: delivery_time_min, regression, metric MAE in minutes. Split by time, because the model always predicts the future. Baselines: train mean 8.9 min, promised time 8.5 min. Linear, Ridge and LASSO reach 4.5; XGBoost with randomized search and time-series CV reaches 4.18 min, R2 0.79. Leakage: I excluded prep_time_min, customer_rating and tip because they are known only after delivery; a leaky model shows 3.0 min, which would be fake. Main drivers: distance, restaurant preparation time, bike, peak hours, snow. Predictions for 300 January 2026 orders are in notebooks/predictions.csv; 87 are predicted late.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">Recommendations</div>
+    <h2>Five actions with measurable payoff</h2>
+    <div class="recs"><div class="rec"><div class="no">01</div><h3>Move TikTok budget to referral</h3><div class="why">TikTok loses money on every customer; referral pays back 15.5×.</div><div class="fig">15.5× vs 0.88×</div></div><div class="rec"><div class="no">02</div><h3>Launch the new checkout, iOS first</h3><div class="why">Significant conversion uplift with no drop in order value.</div><div class="fig">+250 / month</div></div><div class="rec"><div class="no">03</div><h3>Add couriers at peaks and on snow days</h3><div class="why">Late share: 38.7% at peak, 48.2% in snow; bikes in snow reach 71.8%.</div><div class="fig">38.7% vs 19.6%</div></div><div class="rec"><div class="no">04</div><h3>Show a predicted delivery time</h3><div class="why">The model is twice as accurate as the promised time and flags late orders early.</div><div class="fig">8.5 → 4.2 min</div></div><div class="rec"><div class="no">05</div><h3>Redesign WELCOME20</h3><div class="why">Most used promo: 355,840 UAH of discounts, and revenue per order falls by 71%.</div><div class="fig">41 vs 140 UAH</div></div><div class="rec dark"><div class="no" style="color:#f0b36b">NEXT</div><h3>Test before scaling</h3><div class="why">Run an A/B test for the promo change and for the predicted delivery time.</div><div class="fig">2 experiments</div></div></div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">15 / 24</span></div>
+  </div>
+  <aside class="notes">~1 min. Each recommendation comes with its number. 1: move marketing budget from TikTok to referral and test Google Ads and Instagram. 2: launch the checkout; about 250 extra orders a month, roughly 145,000 UAH GMV. 3: capacity at peak hours (12-13 and 18-20) and a snow protocol, with car couriers for long routes; a 5-minute tolerance alone would halve the late share. 4: use the model for the promised time. 5: WELCOME20 costs 355,840 UAH and does not raise repeat orders, so redesign or test it. The figure compares the late share at peak hours with off-peak.</aside>
+</section>
+
+<section class="">
+  <div class="slide-inner">
+    <div class="kicker">Limits and next steps</div>
+    <h2>The findings are strong on patterns, weaker on causes</h2>
+    <div class="two"><div><div class="colhead a">Limitations</div><ul class="lim">
+  <li>Associations, not causes<small>promo, loyalty, rating: customers chose or reacted</small></li>
+  <li>A/B randomized by session, not by customer<small>5,293 of 6,176 customers saw both versions</small></li>
+  <li>163 orders without weather; no traffic or kitchen-queue data<small>about 4 min of model error remain</small></li>
+  <li>Data starts in January 2024<small>early months overstate “new” customers</small></li></ul></div>
+  <div><div class="colhead b">Next steps</div><ul class="lim">
+  <li>Promo experiment: random half of customers gets the code</li>
+  <li>Cohort retention by acquisition channel</li>
+  <li>Profit per customer with courier cost, not only revenue</li>
+  <li>A/B test the predicted delivery time and retrain the model every few months</li></ul></div></div>
+  <div class="bottomline"><span>BOTTOM LINE</span>Launch the new checkout, add couriers at peaks and on snow days, move TikTok budget to referral.</div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">16 / 24</span></div>
+  </div>
+  <aside class="notes">~0.5 min. Be honest about limits: correlation versus causation, the A/B test was randomized by session so the same customer appeared in both groups, 163 orders without weather, and the model does not see traffic. Next steps address each.</aside>
+</section>
+
+<section class="thanks" data-background-color="#0b1626">
+  <div class="slide-inner">
+    <h1>Thank you</h1>
+    <div class="sub">Questions? Code, data and the live dashboard are one scan away.</div>
+    <div class="qrs">
+      <div class="qr"><img src="assets/qr_github.svg" alt="QR code: GitHub repository"><div><b>GitHub</b><span>github.com/Ganss77/Yizha_Poruch</span></div></div>
+      <div class="qr"><img src="assets/qr_tableau.svg" alt="QR code: Tableau Public dashboard"><div><b>Dashboard</b><span>public.tableau.com · Yizha_Poruch / Story1</span></div></div>
+    </div>
+    <div class="who">Oleh Handzia · Deutsche Tech Akademie · Data Analytics &amp; Engineering</div>
+  </div>
+  <aside class="notes">~0.5 min. Thank the audience, leave this slide up during questions. The backup slides follow: A1 SQL cleaning CTE, A2 data quality, A3 ER diagram, A4 dashboard screenshots, A5 model details.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A1 · BACKUP</div>
+    <div class="kicker">SQL · shared cleaning step</div>
+    <h2>Every answer starts from the same cleaning CTE, so all numbers use 54,899 orders</h2>
+    <div class="two" style="grid-template-columns:1fr 480px;gap:36px;flex:1;min-height:0">
+      <div class="sqlbox" style="padding-right:26px"><div class="tag"><b>SQL</b> · orders_clean (repeated at the top of each final query)</div><pre style="font-size:21px;line-height:1.4"><code class="language-sql" data-trim>WITH dedup AS (
+  SELECT *, ROW_NUMBER() OVER (
+           PARTITION BY order_id ORDER BY order_datetime) AS rn
+  FROM orders),
+orders_clean AS (
+  SELECT d.*, r.city, r.cuisine, r.commission_rate,
+         DATE(d.order_datetime)        AS order_date,
+         LOWER(TRIM(d.payment_method)) AS payment_clean,
+         ABS(d.discount_uah)           AS discount_clean,
+         CASE WHEN d.status = 'delivered'
+              THEN d.subtotal_uah * r.commission_rate
+                   + d.delivery_fee_uah - ABS(d.discount_uah)
+         END AS platform_revenue,
+         CASE WHEN d.status = 'delivered' THEN
+              CASE WHEN d.delivery_time_min &gt; d.promised_time_min
+                   THEN 1 ELSE 0 END
+         END AS is_late
+  FROM dedup d
+  JOIN restaurants r ON r.restaurant_id = d.restaurant_id
+  WHERE d.rn = 1
+    AND d.distance_km &gt; 0 AND d.distance_km &lt;= 50
+    AND (d.delivery_time_min IS NULL
+         OR (d.delivery_time_min &gt;= 0 AND d.delivery_time_min &lt;= 300)))</code></pre></div>
+      <div class="tips"><div class="tip"><b>Dedup</b>ROW_NUMBER() keeps one row per order_id (140 duplicates)</div><div class="tip"><b>JOIN</b>INNER JOIN restaurants: every order has a restaurant; city comes from the restaurant</div><div class="tip"><b>Checks</b>Row count after each JOIN stays 54,899</div><div class="tip"><b>Revenue</b>subtotal × commission + delivery fee − discount</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">18 / 24</span></div>
+  </div>
+  <aside class="notes">Backup. Explain: dedup with ROW_NUMBER, the inner JOIN to restaurants gives the city, the WHERE removes impossible distances and times, platform revenue and is_late are calculated once here. After the JOIN I verified the row count equals 54,899 so nothing was duplicated.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A2 · BACKUP</div>
+    <div class="kicker">Data quality</div>
+    <h2>Twelve data problems found; each one has a documented decision</h2>
+    <div class="card"><table class="t" style="font-size:23px"><tr><th>Problem</th><th class="n">Rows</th><th>Decision</th></tr><tr><td>Duplicate orders (same order_id)</td><td class="n"><b>140</b></td><td>removed: 55,078 → 54,938</td></tr><tr><td>Payment method in 16 spellings</td><td class="n"><b>600</b></td><td>LOWER(TRIM()), 4 values</td></tr><tr><td>Negative discount</td><td class="n"><b>6</b></td><td>absolute value</td></tr><tr><td>Impossible distance (0 or over 50 km)</td><td class="n"><b>20</b></td><td>rows removed</td></tr><tr><td>Impossible delivery time (negative or over 300 min)</td><td class="n"><b>19</b></td><td>rows removed</td></tr><tr><td>Delivered orders with impossible values</td><td class="n"><b>39</b></td><td>removed: 54,938 → 54,899</td></tr><tr><td>IQR outliers in time and amount</td><td class="n"><b>3,064</b></td><td>flagged is_outlier, kept (real events)</td></tr><tr><td>commission_rate stored as text</td><td class="n"><b>54,899</b></td><td>converted to number</td></tr><tr><td>Duplicate customers</td><td class="n"><b>25</b></td><td>removed: 7,025 → 7,000</td></tr><tr><td>City written in 18 variants</td><td class="n"><b>212</b></td><td>mapped to 5 cities</td></tr><tr><td>Missing gender / impossible age</td><td class="n"><b>560 / 6</b></td><td>unknown / blank</td></tr><tr><td>Orders without weather</td><td class="n"><b>163</b></td><td>LEFT JOIN, kept</td></tr></table></div>
+    <div class="small-note">Full list with reasons: spreadsheets/change_log.csv (21 entries). Blank courier_id (344), promo_code, cancel_reason and rating are normal and kept.</div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">19 / 24</span></div>
+  </div>
+  <aside class="notes">Backup. For questions about data quality, duplicates, missing values and outliers: duplicates removed, spellings standardized, impossible values removed, outliers flagged and kept because they are real events such as slow snow deliveries, missing values kept where they are meaningful.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A3 · BACKUP</div>
+    <div class="kicker">Data model</div>
+    <h2>Nine linked tables; weather joins by city and date</h2>
+    <div class="two" style="grid-template-columns:900px 1fr;gap:40px;flex:1;min-height:0">
+      <div class="imgcard" style="height:760px;display:flex;justify-content:center"><img src="assets/img/er_diagram.png" alt="ER diagram" style="width:auto;height:100%;object-fit:contain"></div>
+      <div class="tips"><div class="tip"><b>orders</b>customer_id, restaurant_id, courier_id (blank for cancelled orders)</div><div class="tip"><b>weather_daily</b>joined to orders by restaurant city + order date (logical link)</div><div class="tip"><b>marketing_spend</b>joined to customers by acquisition channel (logical link)</div><div class="tip"><b>ab_test_sessions</b>separate experiment table, 32,000 sessions</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">20 / 24</span></div>
+  </div>
+  <aside class="notes">Backup. Foreign keys: orders to customers, restaurants, couriers; restaurants and couriers to cities. Dashed lines are logical links without a foreign key: weather by city and date, marketing spend by channel.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A4.1 · BACKUP</div>
+    <div class="kicker">Tableau screenshot 1 of 3</div>
+    <h2>1 · Business Overview</h2>
+    <div class="two" style="grid-template-columns:1330px 1fr;gap:34px;flex:1;min-height:0">
+      <div class="imgcard" style="align-self:start"><img src="assets/img/dash_overview.jpg" alt="1 · Business Overview"></div>
+      <div class="tips"><div class="tip" style="background:var(--navy);color:#fff;border-color:var(--navy)"><b style="color:#f0b36b">Answers</b>Questions 1–2: growth, cities, cuisines, restaurants</div><div class="tip"><b>Line chart</b>trend and seasonality: 2025 vs 2024 by month</div><div class="tip"><b>Horizontal bars</b>ranking of cuisines and Top N restaurants</div><div class="tip"><b>Map</b>city size = GMV, label = late share</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span>Live: public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1 · 21 / 24</span></div>
+  </div>
+  <aside class="notes">Backup if there is no internet, and for chart-choice questions. Workbook: tableau/dashboard.twbx.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A4.2 · BACKUP</div>
+    <div class="kicker">Tableau screenshot 2 of 3</div>
+    <h2>2 · Delivery</h2>
+    <div class="two" style="grid-template-columns:1330px 1fr;gap:34px;flex:1;min-height:0">
+      <div class="imgcard" style="align-self:start"><img src="assets/img/dash_delivery.jpg" alt="2 · Delivery"></div>
+      <div class="tips"><div class="tip" style="background:var(--navy);color:#fff;border-color:var(--navy)"><b style="color:#f0b36b">Answers</b>Questions 3–4: delivery time, lateness, ratings, cancellations</div><div class="tip"><b>Heatmap</b>late share by weekday and hour; parameter: allowed lateness</div><div class="tip"><b>Box plot</b>delivery time spread by distance group</div><div class="tip"><b>Bars</b>rating by lateness, cancel rate by weather</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span>Live: public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1 · 22 / 24</span></div>
+  </div>
+  <aside class="notes">Backup if there is no internet, and for chart-choice questions. Workbook: tableau/dashboard.twbx.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A4.3 · BACKUP</div>
+    <div class="kicker">Tableau screenshot 3 of 3</div>
+    <h2>3 · Customers & Marketing</h2>
+    <div class="two" style="grid-template-columns:1330px 1fr;gap:34px;flex:1;min-height:0">
+      <div class="imgcard" style="align-self:start"><img src="assets/img/dash_customers.jpg" alt="3 · Customers & Marketing"></div>
+      <div class="tips"><div class="tip" style="background:var(--navy);color:#fff;border-color:var(--navy)"><b style="color:#f0b36b">Answers</b>Questions 5–6: channels, CAC, retention, promo codes</div><div class="tip"><b>Paired bars</b>CAC vs revenue per customer by channel (separate SQL data source)</div><div class="tip"><b>Stacked 100% bars</b>new vs returning customers: FIXED LOD for first order date</div><div class="tip"><b>Table</b>promo codes: AOV, orders, discounts</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span>Live: public.tableau.com/app/profile/oleh.handzia/viz/Yizha_Poruch/Story1 · 23 / 24</span></div>
+  </div>
+  <aside class="notes">Backup if there is no internet, and for chart-choice questions. Workbook: tableau/dashboard.twbx.</aside>
+</section>
+
+<section>
+  <div class="slide-inner">
+    <div class="appx">A5 · BACKUP</div>
+    <div class="kicker">Python · model details</div>
+    <h2>XGBoost wins on every metric; the leaky model shows why leakage matters</h2>
+    <div class="two" style="grid-template-columns:1fr 600px;gap:40px">
+      <div class="card"><table class="t" style="font-size:28px"><tr><th>Model</th><th class="n">CV MAE</th><th class="n">Test MAE</th><th class="n">RMSE</th><th class="n">R²</th></tr>
+      <tr><td>Train mean</td><td class="n">–</td><td class="n">8.95</td><td class="n">11.70</td><td class="n">0.00</td></tr>
+      <tr><td>Promised time</td><td class="n">–</td><td class="n">8.53</td><td class="n">10.65</td><td class="n">0.17</td></tr>
+      <tr><td>Linear regression</td><td class="n">4.54</td><td class="n">4.50</td><td class="n">5.81</td><td class="n">0.754</td></tr>
+      <tr><td>Ridge (α = 100)</td><td class="n">4.54</td><td class="n">4.50</td><td class="n">5.81</td><td class="n">0.754</td></tr>
+      <tr><td>LASSO (α = 0.01)</td><td class="n">4.54</td><td class="n">4.50</td><td class="n">5.81</td><td class="n">0.754</td></tr>
+      <tr class="hl"><td>XGBoost</td><td class="n">4.25</td><td class="n">4.18</td><td class="n">5.31</td><td class="n">0.794</td></tr>
+      <tr><td><small>Leaky: XGBoost + real prep_time_min</small></td><td class="n">–</td><td class="n"><small>3.01</small></td><td class="n"><small>3.80</small></td><td class="n"><small>0.895</small></td></tr></table></div>
+      <div class="tips"><div class="tip"><b>Split</b>Train: 1 Jan 2024 – 30 Sep 2025 (42,328). Test: Oct–Dec 2025 (10,327)</div><div class="tip"><b>Tuning</b>RandomizedSearchCV, 15 combinations, TimeSeriesSplit; best: 600 trees, depth 3, learning rate 0.03</div><div class="tip"><b>LASSO</b>20 of 50 coefficients are zero: age, gender, channel, most cuisines</div><div class="tip"><b>Leakage</b>prep_time_min, rating and tip are known only after delivery</div></div>
+    </div>
+    <div class="footer"><span>YizhaPoruch · Data Analytics final project</span><span class="pn">24 / 24</span></div>
+  </div>
+  <aside class="notes">Backup for model questions. Why MAE: easy to explain in minutes. Why a time split: the model predicts the future; a random split would mix periods and look too optimistic. Regularization barely helps because there are 42,000 rows and only 50 weakly correlated features. Overfitting check: CV MAE 4.25 is close to test MAE 4.18. Baseline: the current promised time has MAE 8.5.</aside>
+</section>
+</div></div>
+<script src="reveal/reveal.js"></script>
+<script src="reveal/plugin/highlight.js"></script>
+<script src="reveal/plugin/notes.js"></script>
+<script src="assets/chart.umd.min.js"></script>
+<script src="assets/charts.js"></script>
+<script>
+  Reveal.on('slidechanged', function (e) { var f = e.currentSlide.querySelector('iframe[data-src]'); if (f && !navigator.onLine) f.style.display = 'none'; });
+  Reveal.initialize({
+    width: 1920, height: 1080, margin: 0, minScale: 0.1, maxScale: 2,
+    center: false, hash: true, slideNumber: false, progress: true, controls: false,
+    transition: 'fade', transitionSpeed: 'fast', backgroundTransition: 'none',
+    pdfSeparateFragments: false, preloadIframes: false,
+    plugins: [RevealHighlight, RevealNotes]
+  });
+</script>
+</body>
+</html>
